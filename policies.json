@@ -1,0 +1,36 @@
+
+
+{
+  "policies": [
+    {
+      "title": "Vendor Registration Policy",
+      "content": "Vendor Registration Requirements:\n- Valid email address required\n- Company name must be provided\n- Email verification mandatory\n- Unique vendor ID assigned after verification\n- Terms and conditions acceptance required\n\nRegistration Process:\n1. Enter company name\n2. Provide valid email\n3. Verify email with 6-digit code\n4. Receive unique Vendor ID (VDxxxxx)\n5. Activate account and start ordering\n\nBenefits:\n- Access to all Varun Beverages products\n- Bulk ordering discounts\n- Priority customer support\n- Order tracking and history",
+      "category": "registration"
+    },
+    {
+      "title": "Order Management Policy",
+      "content": "Order Management Guidelines:\n\nMinimum Order:\n- Minimum 10 units per product\n- Bulk orders (100+ units) get 10% discount\n- Bulk orders (500+ units) get 15% discount\n\nOrder Processing:\n- All orders must include vendor ID\n- Prices confirmed before order creation\n- Order ID generated after confirmation\n- Delivery within 3-5 business days\n\nPayment Terms:\n- NET 30 for verified vendors\n- Credit limit based on order history\n- Weekly settlement available\n\nOrder Cancellation:\n- Can cancel within 24 hours\n- 5% cancellation fee applies\n- Full refund after 24 hours",
+      "category": "orders"
+    },
+    {
+      "title": "Product Availability",
+      "content": "Available Products at Varun Beverages:\n\nBeverages Category:\n- Pepsi (500ml, 1L, 2L bottles)\n- Mountain Dew (500ml, 1L, 2L bottles)\n- 7UP (500ml, 1L, 2L bottles)\n- Mirinda (500ml, 1L bottles)\n- Tropicana (200ml, 500ml cartons)\n- Slice (200ml, 500ml bottles)\n- Appy Fizz (200ml bottles)\n- Evervess (200ml, 500ml bottles)\n\nFood & Snacks Category:\n- Lay's Chips (various flavors, 25g-100g packs)\n- Cheetos (various sizes)\n- Doritos (various flavors)\n- Baked Lay's (healthy option)\n\nPricing:\n- Bulk order discounts available\n- Volume-based tiered pricing\n- Seasonal promotions\n\nAvailability:\n- All products in stock\n- Next-day delivery available in major cities\n- Cold chain maintained for beverages",
+      "category": "products"
+    },
+    {
+      "title": "Refund & Return Policy",
+      "content": "Refund and Return Guidelines:\n\nReturn Eligibility:\n- Defective products: Full refund\n- Damaged during delivery: Full refund\n- Wrong item shipped: Full refund + replacement\n- Not as described: Full refund\n\nReturn Process:\n1. Report issue within 24 hours of delivery\n2. Provide order ID and photos (if damaged)\n3. We arrange pickup\n4. Process refund within 5 business days\n\nNon-Returnable:\n- Opened/consumed products\n- Expired products\n- Normal wear and tear\n\nRefund Method:\n- Original payment method\n- Store credit option (5% bonus)\n- Check/bank transfer for large refunds\n\nContact Refund Support:\n- Email: refunds@varunbeverages.com\n- Phone: 1-800-VARUN-CARE\n- Live chat available 24/7",
+      "category": "refunds"
+    },
+    {
+      "title": "Pricing Policy",
+      "content": "Varun Beverages Pricing Structure:\n\nStandard Pricing (Base Price):\n- Pepsi 500ml: ₹40\n- Pepsi 1L: ₹70\n- Mountain Dew 500ml: ₹40\n- 7UP 500ml: ₹35\n- Tropicana 200ml: ₹25\n- Lay's Chips 25g: ₹20\n- Cheetos 50g: ₹30\n\nVolume Discounts:\n- 10-49 units: Base price\n- 50-99 units: 5% discount\n- 100-499 units: 10% discount\n- 500+ units: 15% discount\n\nSeasonal Discounts:\n- Summer (Apr-Jun): 8% extra discount\n- Festival season: 5% extra discount\n- Year-end clearance: Up to 25% off\n\nPayment Terms:\n- Prepayment: Additional 2% discount\n- NET 30: Standard credit terms\n- NET 60: For orders >10,000\n\nSpecial Programs:\n- Loyalty program: 2% rewards\n- Referral bonus: ₹500 per successful vendor\n- Seasonal packages: Bundle discounts",
+      "category": "pricing"
+    },
+    {
+      "title": "Vendor Support & Contact",
+      "content": "Vendor Support Services:\n\nSupport Channels:\n- 24/7 Live Chat: Available in app\n- Email: support@varunbeverages.com\n- Phone: 1-800-VARUN-CARE (1-800-827-86-2273)\n- WhatsApp: +91-9876543210\n\nSupport Hours:\n- Chat: 24/7 available\n- Phone: Monday-Saturday 9AM-9PM\n- Email: Response within 24 hours\n\nCommon Issues:\n- Order tracking: Use Order ID\n- Payment issues: Contact billing@varunbeverages.com\n- Delivery problems: Report within 24 hours\n- Product quality: Include photos and batch number\n\nVendor Account Management:\n- Update profile: My Account > Settings\n- Change password: Security > Change Password\n- Download invoices: Orders > Invoice\n- View statements: Billing > Statements\n\nEscalation Process:\n- Level 1: Chat/Email support\n- Level 2: Senior support team\n- Level 3: Account manager\n- Level 4: Executive support",
+      "category": "support"
+    }
+  ]
+}

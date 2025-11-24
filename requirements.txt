@@ -1,0 +1,9 @@
+flask
+flask-mail
+python-dotenv
+requests
+beautifulsoup4
+openai
+streamlit
+pydantic
+email-validator

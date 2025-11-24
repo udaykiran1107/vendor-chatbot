@@ -1,0 +1,110 @@
+{
+  "categories": [
+    {
+      "category": "Beverages",
+      "items": [
+        {
+          "name": "Pepsi",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/pepsi.jpg",
+          "link": "https://www.pepsi.com",
+          "alt": ""
+        },
+        {
+          "name": "Pepsi Black",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/pepsi-black.jpg",
+          "link": "https://www.pepsi.com",
+          "alt": ""
+        },
+        {
+          "name": "Mountain Dew",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/mountain-dew.jpg",
+          "link": "https://www.mountaindew.com",
+          "alt": ""
+        },
+        {
+          "name": "Sting",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/sting.jpg",
+          "link": "https://www.facebook.com/StingInd/",
+          "alt": ""
+        },
+        {
+          "name": "7 Up",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/7_up.jpg",
+          "link": "https://www.facebook.com/7UPIndia",
+          "alt": ""
+        },
+        {
+          "name": "Mirinda",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/mirinda.jpg",
+          "link": "https://www.facebook.com/PepsiIndia",
+          "alt": ""
+        },
+        {
+          "name": "Slice",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/slice.jpg",
+          "link": "https://www.facebook.com/sliceindia/",
+          "alt": ""
+        },
+        {
+          "name": "Tropicana",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/tropicana.jpg",
+          "link": "https://www.facebook.com/tropicanaindia",
+          "alt": ""
+        },
+        {
+          "name": "Aquafina",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/aquafina.jpg",
+          "link": "https://www.facebook.com/aquafina",
+          "alt": ""
+        },
+        {
+          "name": "Gatorade Logo",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/Gatorade-Logo.jpg",
+          "link": "https://www.gatorade.com",
+          "alt": ""
+        },
+        {
+          "name": "Lipton",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2023/02/lipton.png",
+          "link": "https://www.facebook.com/LiptonIndia",
+          "alt": ""
+        },
+        {
+          "name": "Cream Bell Logo",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2023/02/cream_bell_logo.jpg",
+          "link": "https://www.creambell.com",
+          "alt": ""
+        }
+      ]
+    },
+    {
+      "category": "Food",
+      "items": [
+        {
+          "name": "Lays",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/lays.jpg",
+          "link": "https://www.facebook.com/laysindia",
+          "alt": ""
+        },
+        {
+          "name": "Doritos",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/doritos.jpg",
+          "link": "https://www.facebook.com/DoritosIndia",
+          "alt": ""
+        },
+        {
+          "name": "Cheetos",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/cheetos.jpg",
+          "link": "https://www.facebook.com/Cheetos",
+          "alt": ""
+        },
+        {
+          "name": "Kurkure",
+          "image": "https://www.varunbeverages.com/wp-content/uploads/2025/06/Kurkure.jpg",
+          "link": "https://www.facebook.com/Kurkure/",
+          "alt": ""
+        }
+      ]
+    }
+  ]
+}
