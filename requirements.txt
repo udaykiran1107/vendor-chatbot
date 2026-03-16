@@ -1,4 +1,5 @@
 flask
+flask-cors
 flask-mail
 python-dotenv
 requests
@@ -7,3 +8,8 @@ openai
 streamlit
 pydantic
 email-validator
+pillow
+speechrecognition
+stripe
+pandas
+openpyxl

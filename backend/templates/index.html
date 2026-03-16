@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VendorAI — Intelligent Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:       #080b10;
+            --surface:  #0e1420;
+            --surface2: #141b2a;
+            --border:   rgba(255,255,255,0.07);
+            --border2:  rgba(255,255,255,0.12);
+            --accent:   #4fffb0;
+            --accent2:  #ff6b6b;
+            --accent3:  #ffd166;
+            --text:     #e8eaf0;
+            --muted:    #6b7394;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%; overflow: hidden;
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Ambient glow */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -200px; left: 50%;
+            transform: translateX(-50%);
+            width: 800px; height: 400px;
+            background: radial-gradient(ellipse, rgba(79,255,176,0.05) 0%, transparent 70%);
+            pointer-events: none; z-index: 0;
+        }
+
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+        .hidden { display: none !important; }
+
+        /* ══════════════════════════
+           CHAT CARD
+        ══════════════════════════ */
+        #card {
+            width: 480px;
+            height: 700px;
+            display: flex;
+            flex-direction: column;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.7), 0 0 80px rgba(79,255,176,0.04);
+            animation: cardIn .4s cubic-bezier(.34,1.3,.64,1);
+            z-index: 1;
+        }
+
+        /* top accent line */
+        #card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(79,255,176,0.5), transparent);
+            z-index: 2;
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: scale(.94) translateY(20px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* ── HEADER ── */
+        #hdr {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .hl { display: flex; align-items: center; gap: 10px; }
+
+        .hico {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, rgba(79,255,176,0.2), rgba(79,255,176,0.05));
+            border: 1px solid rgba(79,255,176,0.25);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; flex-shrink: 0;
+        }
+
+        .hn {
+            font-family: 'Syne', sans-serif;
+            font-size: 14px; font-weight: 700;
+            color: var(--text); letter-spacing: -0.2px;
+        }
+
+        .hsb { font-size: 11px; color: var(--muted); }
+
+        .hr { display: flex; align-items: center; gap: 8px; }
+
+        #vi { display: none; flex-direction: column; align-items: flex-end; margin-right: 6px; }
+        .vn {
+            font-family: 'Syne', sans-serif;
+            font-size: 12px; font-weight: 600; color: var(--text);
+        }
+        .vid {
+            font-size: 10px; color: var(--muted);
+            letter-spacing: 0.5px;
+        }
+
+        .hbtn {
+            display: flex; align-items: center; gap: 5px;
+            padding: 6px 12px; border-radius: 8px;
+            font-family: 'Syne', sans-serif;
+            font-size: 11px; font-weight: 700;
+            cursor: pointer; border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--muted);
+            letter-spacing: 0.3px;
+            transition: all .15s;
+        }
+        .hbtn:hover { color: var(--text); border-color: var(--border2); }
+
+        .hbtn-accent {
+            color: var(--accent);
+            border-color: rgba(79,255,176,0.2);
+            background: rgba(79,255,176,0.06);
+        }
+        .hbtn-accent:hover {
+            background: rgba(79,255,176,0.12);
+            border-color: rgba(79,255,176,0.35);
+            color: var(--accent);
+        }
+
+        .odot {
+            width: 6px; height: 6px;
+            background: var(--accent); border-radius: 50%;
+            box-shadow: 0 0 6px var(--accent);
+            animation: blink 2s infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+        /* ── MESSAGES ── */
+        #msgs {
+            flex: 1; overflow-y: auto;
+            padding: 16px;
+            display: flex; flex-direction: column;
+            gap: 12px;
+            background: var(--bg);
+        }
+
+        #ws { flex: 1; }
+
+        @keyframes fu { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+        /* Message rows */
+        .row { display: flex; gap: 10px; animation: fu .2s ease; }
+        .row.u { flex-direction: row-reverse; }
+
+        .av {
+            width: 30px; height: 30px; border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; flex-shrink: 0; margin-top: 2px;
+        }
+        .av.b {
+            background: linear-gradient(135deg, rgba(79,255,176,0.2), rgba(79,255,176,0.05));
+            border: 1px solid rgba(79,255,176,0.2);
+        }
+        .av.u {
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            font-family: 'Syne', sans-serif;
+            font-size: 11px; font-weight: 700;
+            color: var(--muted);
+        }
+
+        .mb { max-width: 74%; display: flex; flex-direction: column; gap: 3px; }
+        .row.u .mb { align-items: flex-end; }
+
+        .bbl {
+            padding: 10px 14px; border-radius: 16px;
+            font-size: 13.5px; line-height: 1.65; word-break: break-word;
+        }
+        .bbl.b {
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-top-left-radius: 4px;
+            color: var(--text);
+        }
+        .bbl.u {
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-bottom-right-radius: 4px;
+            color: var(--text);
+        }
+        .bbl strong { font-weight: 600; color: var(--accent); }
+        .bbl ul, .bbl ol { padding-left: 16px; margin: 5px 0; }
+        .bbl li { margin: 2px 0; }
+
+        .ts {
+            font-size: 10px; color: var(--muted);
+            padding: 0 2px;
+            font-family: 'Syne', sans-serif;
+            letter-spacing: 0.3px;
+        }
+
+        /* Typing indicator */
+        #tr { display: none; gap: 10px; }
+        .tdots {
+            display: flex; align-items: center; gap: 4px;
+            padding: 12px 16px;
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: 16px; border-top-left-radius: 4px;
+        }
+        .d {
+            width: 5px; height: 5px;
+            background: var(--muted); border-radius: 50%;
+            animation: db 1.2s infinite;
+        }
+        .d:nth-child(2){animation-delay:.2s} .d:nth-child(3){animation-delay:.4s}
+        @keyframes db { 0%,80%,100%{transform:scale(.8);opacity:.3} 40%{transform:scale(1.2);opacity:1} }
+
+        /* Payment card */
+        .pc {
+            background: var(--surface);
+            border: 1px solid rgba(79,255,176,0.2);
+            border-radius: 14px; padding: 14px 16px;
+            display: flex; align-items: center;
+            justify-content: space-between; gap: 10px;
+            animation: fu .3s ease;
+            position: relative; overflow: hidden;
+        }
+        .pc::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0.4;
+        }
+        .pc-lbl {
+            font-family: 'Syne', sans-serif;
+            font-size: 10px; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 3px;
+        }
+        .pc-id { font-size: 11px; color: var(--muted); }
+        .pc-btn {
+            background: rgba(79,255,176,0.12);
+            color: var(--accent);
+            border: 1px solid rgba(79,255,176,0.3);
+            padding: 8px 16px; border-radius: 9px;
+            font-family: 'Syne', sans-serif;
+            font-size: 12px; font-weight: 700;
+            cursor: pointer; text-decoration: none;
+            white-space: nowrap; letter-spacing: 0.3px;
+            transition: all .15s;
+        }
+        .pc-btn:hover { background: rgba(79,255,176,0.2); border-color: rgba(79,255,176,0.5); }
+
+        /* ── INPUT AREA ── */
+        #inp {
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+            padding: 12px 14px 14px;
+            flex-shrink: 0;
+        }
+
+        .ibar {
+            display: flex; align-items: flex-end; gap: 8px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 16px; padding: 8px 8px 8px 14px;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .ibar:focus-within {
+            border-color: rgba(79,255,176,0.3);
+            box-shadow: 0 0 0 3px rgba(79,255,176,0.06);
+        }
+
+        .ibtn {
+            width: 34px; height: 34px; border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; flex-shrink: 0;
+            transition: all .15s;
+        }
+        .ibtn:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+        .ibtn.rec {
+            background: rgba(255,107,107,0.1);
+            border-color: rgba(255,107,107,0.3);
+            color: var(--accent2);
+            animation: rp 1s infinite;
+        }
+        @keyframes rp { 0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.2)} 50%{box-shadow:0 0 0 5px rgba(255,107,107,0)} }
+
+        #mi {
+            flex: 1; background: transparent; border: none; outline: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px; color: var(--text);
+            resize: none; min-height: 22px; max-height: 110px;
+            overflow-y: auto; line-height: 1.5;
+        }
+        #mi::placeholder { color: var(--muted); }
+
+        #sb {
+            width: 36px; height: 36px;
+            background: rgba(79,255,176,0.15);
+            border: 1px solid rgba(79,255,176,0.3);
+            border-radius: 10px; color: var(--accent);
+            cursor: pointer; display: flex;
+            align-items: center; justify-content: center;
+            flex-shrink: 0; transition: all .15s;
+        }
+        #sb:hover {
+            background: rgba(79,255,176,0.25);
+            border-color: rgba(79,255,176,0.5);
+            box-shadow: 0 0 12px rgba(79,255,176,0.2);
+        }
+        #sb:disabled { background: var(--surface2); border-color: var(--border); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+
+        #ii, #xi { display: none; }
+
+        /* ══════════════════════════
+           AUTH OVERLAY
+        ══════════════════════════ */
+        #authCont {
+            position: absolute; inset: 0; z-index: 10;
+            background: var(--bg);
+            display: flex; flex-direction: column;
+            border-radius: 24px;
+        }
+
+        /* top bar */
+        #authCont .atopbar {
+            height: 65px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; padding: 0 20px;
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+        .atopbar-logo {
+            display: flex; align-items: center; gap: 8px;
+        }
+        .atopbar-ico {
+            width: 30px; height: 30px;
+            background: linear-gradient(135deg, rgba(79,255,176,0.2), rgba(79,255,176,0.05));
+            border: 1px solid rgba(79,255,176,0.2);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px;
+        }
+        .atopbar-name {
+            font-family: 'Syne', sans-serif;
+            font-size: 14px; font-weight: 700; color: var(--text);
+        }
+
+        .auth-body {
+            flex: 1; display: flex;
+            align-items: center; justify-content: center;
+            padding: 20px;
+        }
+
+        .abox { width: 100%; max-width: 360px; }
+
+        /* Auth header */
+        .a-eyebrow {
+            font-family: 'Syne', sans-serif;
+            font-size: 10px; font-weight: 700;
+            letter-spacing: 3px; text-transform: uppercase;
+            color: var(--accent); margin-bottom: 8px; opacity: 0.8;
+        }
+        .a-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 22px; font-weight: 800;
+            letter-spacing: -0.5px; color: var(--text);
+            margin-bottom: 4px;
+        }
+        .a-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+        /* Tabs */
+        .atabs {
+            display: flex; gap: 3px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px; padding: 3px;
+            margin-bottom: 20px;
+        }
+        .atab {
+            flex: 1; padding: 8px; border-radius: 8px; text-align: center;
+            font-family: 'Syne', sans-serif;
+            font-size: 12px; font-weight: 700;
+            letter-spacing: 0.3px;
+            cursor: pointer; color: var(--muted);
+            transition: all .2s; border: 1px solid transparent;
+        }
+        .atab.on {
+            background: var(--surface);
+            border-color: var(--border2);
+            color: var(--text);
+        }
+
+        /* Form */
+        .fg { margin-bottom: 14px; }
+        .fl {
+            display: block;
+            font-family: 'Syne', sans-serif;
+            font-size: 10px; font-weight: 700;
+            color: var(--muted); letter-spacing: 1.5px;
+            text-transform: uppercase; margin-bottom: 6px;
+        }
+        .fi {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px; padding: 11px 14px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif; font-size: 14px;
+            outline: none; transition: border-color .2s, box-shadow .2s;
+        }
+        .fi:focus {
+            border-color: rgba(79,255,176,0.4);
+            box-shadow: 0 0 0 3px rgba(79,255,176,0.07);
+        }
+        .fi::placeholder { color: var(--muted); }
+
+        /* OTP input */
+        .otp-input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px; padding: 14px;
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            font-size: 22px; font-weight: 700;
+            text-align: center; letter-spacing: 10px;
+            outline: none; transition: border-color .2s, box-shadow .2s;
+        }
+        .otp-input:focus {
+            border-color: rgba(79,255,176,0.4);
+            box-shadow: 0 0 0 3px rgba(79,255,176,0.07);
+        }
+        .otp-input::placeholder { font-size: 14px; letter-spacing: 2px; color: var(--muted); font-weight: 400; }
+
+        .abtn {
+            width: 100%; padding: 12px;
+            background: rgba(79,255,176,0.12);
+            color: var(--accent);
+            border: 1px solid rgba(79,255,176,0.3);
+            border-radius: 10px;
+            font-family: 'Syne', sans-serif;
+            font-size: 13px; font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer; transition: all .2s;
+            margin-bottom: 8px;
+        }
+        .abtn:hover {
+            background: rgba(79,255,176,0.2);
+            border-color: rgba(79,255,176,0.5);
+            box-shadow: 0 0 20px rgba(79,255,176,0.15);
+        }
+        .abtn:disabled {
+            background: var(--surface2); border-color: var(--border);
+            color: var(--muted); cursor: not-allowed; box-shadow: none;
+        }
+
+        .abtn-ghost {
+            width: 100%; padding: 11px;
+            background: transparent; color: var(--muted);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-family: 'Syne', sans-serif;
+            font-size: 13px; font-weight: 700;
+            letter-spacing: 0.3px;
+            cursor: pointer; transition: all .15s;
+        }
+        .abtn-ghost:hover { border-color: var(--border2); color: var(--text); }
+
+        .amsg {
+            font-size: 12px; padding: 9px 12px; border-radius: 8px;
+            margin-bottom: 10px; display: none; text-align: center; font-weight: 500;
+        }
+        .amsg.e { background: rgba(255,107,107,.1); border: 1px solid rgba(255,107,107,.2); color: var(--accent2); }
+        .amsg.s { background: rgba(79,255,176,.1);  border: 1px solid rgba(79,255,176,.2);  color: var(--accent); }
+        .amsg.i { background: rgba(255,209,102,.1); border: 1px solid rgba(255,209,102,.2); color: var(--accent3); }
+
+        .afoot {
+            text-align: center; font-size: 12px;
+            color: var(--muted); margin-top: 12px;
+        }
+        .afoot a { color: var(--accent); cursor: pointer; font-weight: 500; }
+
+        /* ── TOASTS ── */
+        #toasts {
+            position: fixed; bottom: 24px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 999; display: flex;
+            flex-direction: column; gap: 8px; align-items: center;
+        }
+        .toast {
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            color: var(--text); padding: 10px 20px;
+            border-radius: 100px; font-size: 13px; font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0,0,0,.4);
+            animation: tIn .25s ease; white-space: nowrap;
+        }
+        @keyframes tIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+        @media (max-width: 520px) {
+            #card { width: 100%; height: 100vh; border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+<div id="toasts"></div>
+
+<div id="card">
+
+    <!-- ══ AUTH OVERLAY ══ -->
+    <div id="authCont">
+        <div class="atopbar">
+            <div class="atopbar-logo">
+                <div class="atopbar-ico">🤖</div>
+                <div class="atopbar-name">VendorAI</div>
+            </div>
+        </div>
+
+        <div class="auth-body">
+            <div class="abox">
+
+                <!-- LOGIN STATE -->
+                <div id="loginState">
+                    <div class="a-eyebrow">Vendor Portal</div>
+                    <div class="a-title">Welcome back</div>
+                    <div class="a-sub">Sign in to your account to continue</div>
+
+                    <div class="atabs">
+                        <div class="atab on" id="tl" onclick="stab('l')">Sign In</div>
+                        <div class="atab"    id="tr2" onclick="stab('r')">Register</div>
+                    </div>
+
+                    <!-- Login -->
+                    <div id="lf">
+                        <div class="fg"><label class="fl">Email</label><input type="email" class="fi" id="le" placeholder="you@company.com"></div>
+                        <div class="fg"><label class="fl">Vendor ID</label><input type="text" class="fi" id="lv" placeholder="VND-XXXXXXXX"></div>
+                        <div class="amsg" id="lm"></div>
+                        <button class="abtn" id="lb" onclick="doLogin()">SIGN IN →</button>
+                        <div class="afoot">New vendor? <a onclick="stab('r')">Create account</a></div>
+                    </div>
+
+                    <!-- Register -->
+                    <div id="rf" class="hidden">
+                        <div class="fg"><label class="fl">Full Name</label><input type="text" class="fi" id="rn" placeholder="Your name"></div>
+                        <div class="fg"><label class="fl">Email</label><input type="email" class="fi" id="re" placeholder="you@company.com"></div>
+                        <div class="amsg" id="rm"></div>
+                        <button class="abtn" id="rb" onclick="doReg()">SEND OTP →</button>
+                        <div class="afoot">Have account? <a onclick="stab('l')">Sign in</a></div>
+                    </div>
+                </div>
+
+                <!-- OTP STATE -->
+                <div id="otpState" class="hidden">
+                    <div class="a-eyebrow">Verification</div>
+                    <div class="a-title">Verify OTP</div>
+                    <div class="a-sub" id="otpSub">OTP sent to your email</div>
+                    <div class="fg" style="margin-top:8px">
+                        <label class="fl">Enter OTP Code</label>
+                        <input type="text" class="otp-input" id="otpVal" placeholder="123456" maxlength="6" oninput="this.value=this.value.replace(/\D/g,'')">
+                    </div>
+                    <div class="amsg" id="om"></div>
+                    <button class="abtn" id="ovb" onclick="doVerify()">VERIFY OTP</button>
+                    <button class="abtn-ghost" onclick="resend()">RESEND CODE</button>
+                    <div class="afoot"><a onclick="backToReg()">← Back</a></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ CHAT HEADER ══ -->
+    <div id="hdr">
+        <div class="hl">
+            <div class="hico">🤖</div>
+            <div>
+                <div class="hn">VendorAI</div>
+                <div class="hsb">AI Vendor Assistant</div>
+            </div>
+        </div>
+        <div class="hr">
+            <div id="vi">
+                <div class="vn" id="vnm">—</div>
+                <div class="vid" id="vid2">—</div>
+            </div>
+            <button class="hbtn" onclick="doLogout()">LOGOUT</button>
+            <button class="hbtn hbtn-accent" onclick="openAnalytics()">
+                <div class="odot"></div> ANALYTICS
+            </button>
+        </div>
+    </div>
+
+    <!-- ══ MESSAGES ══ -->
+    <div id="msgs">
+        <div id="ws"></div>
+        <div id="tr" style="display:none;gap:10px">
+            <div class="av b">🤖</div>
+            <div class="tdots">
+                <div class="d"></div><div class="d"></div><div class="d"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ INPUT ══ -->
+    <div id="inp">
+        <div class="ibar">
+            <button class="ibtn" id="vbtn" onclick="toggleVoice()" title="Voice message">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+            <button class="ibtn" onclick="document.getElementById('ii').click()" title="Upload image">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+            <button class="ibtn" onclick="document.getElementById('xi').click()" title="Upload Excel">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+            </button>
+            <textarea id="mi" placeholder="Type your message here..." rows="1"
+                onkeydown="ok_(event)" oninput="rs_(this)"></textarea>
+            <button id="sb" onclick="send()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <input type="file" id="ii" accept="image/*"          onchange="onImg(event)">
+    <input type="file" id="xi" accept=".xlsx,.xls,.csv"  onchange="onXls(event)">
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8787';
+let vId = localStorage.getItem('vendor_id') || null;
+let vName = localStorage.getItem('vendor_name') || null;
+let vEmail = localStorage.getItem('vendor_email') || null;
+let hist = [], pName = '', pEmail = '', isRec = false, mRec = null, aCh = [];
+
+window.addEventListener('DOMContentLoaded', () => {
+    const p = new URLSearchParams(location.search);
+    if (p.get('payment') === 'success') {
+        const v = p.get('vendor_id'), n = p.get('vendor_name'), e = p.get('vendor_email');
+        if (v) saveSess(v, n||'', e||'');
+        history.replaceState({}, '', '/');
+    }
+    if (vId && vName) enter();
+});
+
+function stab(t) {
+    document.getElementById('lf').classList.toggle('hidden', t !== 'l');
+    document.getElementById('rf').classList.toggle('hidden', t !== 'r');
+    document.getElementById('tl').classList.toggle('on', t === 'l');
+    document.getElementById('tr2').classList.toggle('on', t === 'r');
+}
+
+function smsg(id, txt, tp) {
+    const e = document.getElementById(id);
+    e.textContent = txt; e.className = 'amsg ' + tp; e.style.display = 'block';
+}
+function cmsg(id) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+
+async function doReg() {
+    const nm = document.getElementById('rn').value.trim();
+    const em = document.getElementById('re').value.trim();
+    if (!nm || !em) { smsg('rm', 'Please fill all fields.', 'e'); return; }
+    const b = document.getElementById('rb');
+    b.disabled = true; b.textContent = 'SENDING…'; cmsg('rm');
+    try {
+        const d = await (await fetch(`${API}/vendor/register`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: nm, email: em })
+        })).json();
+        if (d.status === 'existing') { smsg('rm', 'Already registered — sign in.', 'i'); setTimeout(() => stab('l'), 1400); return; }
+        if (d.status === 'success') {
+            pName = nm; pEmail = em;
+            document.getElementById('otpSub').textContent = 'OTP sent to ' + em;
+            document.getElementById('loginState').classList.add('hidden');
+            document.getElementById('otpState').classList.remove('hidden');
+            if (d.otp) smsg('om', 'Dev OTP: ' + d.otp, 'i');
+        } else smsg('rm', d.message || 'Registration failed.', 'e');
+    } catch { smsg('rm', 'Server not reachable.', 'e'); }
+    finally { b.disabled = false; b.textContent = 'SEND OTP →'; }
+}
+
+async function doVerify() {
+    const code = document.getElementById('otpVal').value.trim();
+    if (code.length < 6) { smsg('om', 'Enter all 6 digits.', 'e'); return; }
+    const b = document.getElementById('ovb');
+    b.disabled = true; b.textContent = 'VERIFYING…'; cmsg('om');
+    try {
+        const d = await (await fetch(`${API}/vendor/verify`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: pName, email: pEmail, code })
+        })).json();
+        if (d.status === 'success') { saveSess(d.vendor_id, d.name, d.email); smsg('om', '✓ Account created!', 's'); setTimeout(enter, 900); }
+        else smsg('om', d.error || 'Invalid OTP.', 'e');
+    } catch { smsg('om', 'Server error.', 'e'); }
+    finally { b.disabled = false; b.textContent = 'VERIFY OTP'; }
+}
+
+async function resend() {
+    if (!pEmail) return;
+    await fetch(`${API}/vendor/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: pName, email: pEmail }) });
+    smsg('om', 'New code sent!', 's');
+}
+
+function backToReg() {
+    document.getElementById('otpState').classList.add('hidden');
+    document.getElementById('loginState').classList.remove('hidden');
+    stab('r');
+}
+
+async function doLogin() {
+    const em = document.getElementById('le').value.trim();
+    const vi = document.getElementById('lv').value.trim();
+    if (!em || !vi) { smsg('lm', 'Please fill all fields.', 'e'); return; }
+    const b = document.getElementById('lb');
+    b.disabled = true; b.textContent = 'SIGNING IN…'; cmsg('lm');
+    try {
+        const d = await (await fetch(`${API}/vendor/login`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: em, vendor_id: vi })
+        })).json();
+        if (d.status === 'success') { saveSess(d.vendor_id, d.name, d.email); enter(); }
+        else smsg('lm', d.error || 'Invalid credentials.', 'e');
+    } catch { smsg('lm', 'Server not reachable.', 'e'); }
+    finally { b.disabled = false; b.textContent = 'SIGN IN →'; }
+}
+
+function saveSess(id, nm, em) {
+    vId = id; vName = nm; vEmail = em;
+    localStorage.setItem('vendor_id', id);
+    localStorage.setItem('vendor_name', nm);
+    localStorage.setItem('vendor_email', em);
+}
+
+function enter() {
+    document.getElementById('authCont').classList.add('hidden');
+    const fn = (vName || 'there').split(' ')[0];
+    document.getElementById('vi').style.display = 'flex';
+    document.getElementById('vnm').textContent = vName;
+    document.getElementById('vid2').textContent = vId;
+    toast('✓ Welcome, ' + fn);
+}
+
+function doLogout() { localStorage.clear(); location.reload(); }
+
+function ok_(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }
+function rs_(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 110) + 'px'; }
+
+async function send() {
+    const inp = document.getElementById('mi'), txt = inp.value.trim();
+    if (!txt) return;
+    if (!vId) { toast('Please log in first.'); return; }
+    inp.value = ''; inp.style.height = 'auto';
+    addMsg('u', txt); showT();
+    hist.push({ role: 'user', content: txt });
+    try {
+        const d = await (await fetch(`${API}/chat`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: txt, vendor_id: vId, vendor_name: vName, chat_history: hist.slice(-10) })
+        })).json();
+        hideT();
+        const r = d.response || 'Something went wrong.';
+        addMsg('b', r); hist.push({ role: 'assistant', content: r });
+        if (d.payment_link && d.order_id) addPay(d.payment_link, d.order_id);
+    } catch { hideT(); addMsg('b', '⚠ Cannot reach server. Check that the backend is running.'); }
+}
+
+async function toggleVoice() {
+    if (isRec) { mRec?.stop(); return; }
+    try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mRec = new MediaRecorder(s); aCh = [];
+        mRec.ondataavailable = e => { if (e.data.size > 0) aCh.push(e.data); };
+        mRec.onstop = async () => {
+            s.getTracks().forEach(t => t.stop()); isRec = false;
+            const vb = document.getElementById('vbtn'); vb.className = 'ibtn';
+            vb.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+            const blob = new Blob(aCh, { type: 'audio/webm' });
+            const fr = new FileReader();
+            fr.onload = async () => {
+                const b64 = fr.result.split(',')[1]; addMsg('u', '🎤 Voice message…'); showT();
+                try {
+                    const d = await (await fetch(`${API}/chat/voice`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ audio_data: b64, vendor_id: vId, vendor_name: vName, chat_history: hist.slice(-6) })
+                    })).json();
+                    hideT();
+                    if (d.transcription) addMsg('u', '📝 "' + d.transcription + '"', true);
+                    addMsg('b', d.response || 'Could not process voice.');
+                    hist.push({ role: 'user', content: d.transcription || '[voice]' });
+                    hist.push({ role: 'assistant', content: d.response || '' });
+                    if (d.payment_link && d.order_id) addPay(d.payment_link, d.order_id);
+                } catch { hideT(); addMsg('b', '⚠ Voice processing failed.'); }
+            };
+            fr.readAsDataURL(blob);
+        };
+        mRec.start(); isRec = true;
+        const vb = document.getElementById('vbtn'); vb.className = 'ibtn rec';
+        vb.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+    } catch { toast('Microphone access denied.'); }
+}
+
+async function onImg(e) {
+    const f = e.target.files[0]; if (!f) return; e.target.value = '';
+    if (!vId) { toast('Please log in first.'); return; }
+    const fr = new FileReader();
+    fr.onload = async () => {
+        const b64 = fr.result.split(',')[1]; addMsg('u', '🖼 ' + f.name); showT();
+        try {
+            const d = await (await fetch(`${API}/chat/image`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image_data: b64, vendor_id: vId, vendor_name: vName, chat_history: hist.slice(-6) })
+            })).json();
+            hideT(); addMsg('b', d.response || 'Could not read image.');
+            if (d.payment_link && d.order_id) addPay(d.payment_link, d.order_id);
+        } catch { hideT(); addMsg('b', '⚠ Image upload failed.'); }
+    };
+    fr.readAsDataURL(f);
+}
+
+async function onXls(e) {
+    const f = e.target.files[0]; if (!f) return; e.target.value = '';
+    if (!vId) { toast('Please log in first.'); return; }
+    const fr = new FileReader();
+    fr.onload = async () => {
+        const b64 = fr.result.split(',')[1]; addMsg('u', '📊 ' + f.name); showT();
+        try {
+            const d = await (await fetch(`${API}/chat/excel`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ excel_data: b64, filename: f.name, vendor_id: vId, vendor_name: vName, chat_history: hist.slice(-6) })
+            })).json();
+            hideT(); addMsg('b', d.response || 'Could not read file.');
+            if (d.payment_link && d.order_id) addPay(d.payment_link, d.order_id);
+        } catch { hideT(); addMsg('b', '⚠ Excel upload failed.'); }
+    };
+    fr.readAsDataURL(f);
+}
+
+function addMsg(role, text, sub = false) {
+    const win = document.getElementById('msgs'), isB = role === 'b';
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const av = isB ? '🤖' : (vName || 'U')[0].toUpperCase();
+    const fmt = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/__(.*?)__/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    const row = document.createElement('div');
+    row.className = 'row' + (isB ? '' : ' u');
+    row.innerHTML = `<div class="av ${isB?'b':'u'}">${av}</div><div class="mb"><div class="bbl ${isB?'b':'u'}"${sub?' style="opacity:.6;font-size:12px"':''}>${fmt}</div><div class="ts">${t}</div></div>`;
+    win.insertBefore(row, document.getElementById('tr'));
+    win.scrollTop = win.scrollHeight;
+}
+
+function addPay(link, oid) {
+    const win = document.getElementById('msgs');
+    const c = document.createElement('div'); c.className = 'pc';
+    c.innerHTML = `<div><div class="pc-lbl">Payment Required</div><div class="pc-id">${oid}</div></div><a href="${link}" target="_blank" class="pc-btn">PAY NOW</a>`;
+    win.insertBefore(c, document.getElementById('tr'));
+    win.scrollTop = win.scrollHeight;
+}
+
+function showT() { document.getElementById('tr').style.display = 'flex'; document.getElementById('msgs').scrollTop = 999999; }
+function hideT() { document.getElementById('tr').style.display = 'none'; }
+
+function openAnalytics() {
+    if (!vId) { toast('Please log in first.'); return; }
+    window.open('/analytics?vendor_id=' + vId + '&vendor_name=' + encodeURIComponent(vName || ''), '_blank');
+}
+
+function toast(txt) {
+    const e = document.createElement('div'); e.className = 'toast'; e.textContent = txt;
+    document.getElementById('toasts').appendChild(e);
+    setTimeout(() => e.remove(), 2800);
+}
+</script>
+</body>
+</html>

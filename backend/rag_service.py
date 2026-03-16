@@ -11,15 +11,18 @@ try:
 except Exception:
     get_chroma_collection = None
 
+
 class RAGService:
     def __init__(self):
         self.init_documents_table()
-    
+
+    # ----------------------------------------------------------
+    # DB SETUP
+    # ----------------------------------------------------------
     def init_documents_table(self):
-        """Initialize documents table"""
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
-        
+
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS documents (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -30,18 +33,20 @@ class RAGService:
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         ''')
-        
+
         conn.commit()
         conn.close()
-    
+
+    # ----------------------------------------------------------
+    # INSERT DOCUMENT
+    # ----------------------------------------------------------
     def add_document(self, title, content, category="policy", doc_id=None):
-        """Add a document"""
         if not doc_id:
             doc_id = f"doc_{title.lower().replace(' ', '_')}"
-        
+
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
-        
+
         try:
             cursor.execute('''
                 INSERT OR REPLACE INTO documents (doc_id, title, content, category)
@@ -55,97 +60,83 @@ class RAGService:
             return False
         finally:
             conn.close()
-    
+
+    # ----------------------------------------------------------
+    # RETRIEVAL (CHROMA + STRONG SQLITE FALLBACK)
+    # ----------------------------------------------------------
     def retrieve_documents(self, query, top_k=3):
-        """Retrieve documents using Chroma semantic search when available,
-        otherwise fall back to simple keyword matching in the SQLite table.
-        """
-        # Try Chroma vector search first (if configured)
+        query = query.lower().strip()
+
+        # -------- Try Chroma Vector Search First ----------
+        collection = None
         try:
             if get_chroma_collection:
                 collection = get_chroma_collection()
-            else:
-                collection = None
-        except Exception:
+        except:
             collection = None
 
         if collection:
             try:
-                # Query the vector store using the raw text query
                 res = collection.query(
                     query_texts=[query],
                     n_results=top_k,
-                    include=['documents', 'ids', 'distances', 'metadatas']
+                    include=['documents', 'ids', 'metadatas']
                 )
 
                 docs = []
-                # res is a dict with keys like 'ids','documents','distances'
                 documents = res.get('documents', [[]])[0]
                 ids = res.get('ids', [[]])[0]
-                distances = res.get('distances', [[]])[0]
+                metas = res.get('metadatas', [[]])[0]
 
-                for idx, doc_text in enumerate(documents):
-                    doc_id = ids[idx] if idx < len(ids) else None
-                    dist = distances[idx] if idx < len(distances) else None
-
-                    # product_text format used by build_vectorstore: Name: X\nCategory: Y\nURL: Z
-                    title = doc_text.split('\n')[0].replace('Name: ', '') if doc_text else ''
-                    category = ''
-                    if '\n' in doc_text:
-                        for line in doc_text.split('\n'):
-                            if line.lower().startswith('category:'):
-                                category = line.split(':', 1)[1].strip()
-
+                for i, doc_text in enumerate(documents):
+                    meta = metas[i] if metas and i < len(metas) else {}
                     docs.append({
-                        'doc_id': doc_id,
-                        'title': title,
+                        'doc_id': ids[i] if i < len(ids) else "",
+                        'title': meta.get("title", "Document"),
                         'content': doc_text,
-                        'category': category,
-                        'similarity': float(dist) if dist is not None else None
+                        'category': meta.get("category", "general"),
+                        'similarity': 1.0
                     })
 
                 return docs
-            except Exception:
-                # If Chroma query fails, fall back to sqlite keyword search
-                pass
 
-        # Fallback: simple keyword matching over sqlite documents
-        query_lower = query.lower()
+            except Exception as e:
+                print("⚠ Chroma failed, using SQLite fallback:", e)
 
+        # -------- Fallback: Strong Keyword Ranking --------
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
-
-        cursor.execute('SELECT id, title, content, category FROM documents')
-        results = cursor.fetchall()
+        cursor.execute('SELECT doc_id, title, content, category FROM documents')
+        rows = cursor.fetchall()
         conn.close()
 
-        if not results:
+        if not rows:
             return []
 
-        # Simple keyword matching
-        matched = []
-        for doc_id, title, content, category in results:
-            title_lower = title.lower()
-            content_lower = content.lower()
+        scored_docs = []
+        for doc_id, title, content, category in rows:
+            text = (title + " " + content).lower()
 
-            # Calculate relevance score
             score = 0
-            if query_lower in title_lower:
-                score += 2
-            if query_lower in content_lower:
-                score += 1
 
-            # Check for keyword matches
-            keywords = query_lower.split()
-            for keyword in keywords:
-                if len(keyword) > 3:  # Skip short words
-                    if keyword in title_lower:
-                        score += 1
-                    if keyword in content_lower:
-                        score += 0.5
+            # Exact keyword match = strong
+            if query in text:
+                score += 5
+
+            # Token-based scoring
+            for token in query.split():
+                if len(token) < 3:
+                    continue
+                if token in text:
+                    score += 2
+
+            # Additional semantic relevance (common in vendor questions)
+            if any(w in text for w in ["delivery", "policy", "payment", "support", "vendor"]):
+                if any(w in query for w in ["delivery", "return", "payment", "refund", "time"]):
+                    score += 2
 
             if score > 0:
-                matched.append({
+                scored_docs.append({
                     'doc_id': doc_id,
                     'title': title,
                     'content': content,
@@ -153,47 +144,49 @@ class RAGService:
                     'similarity': score
                 })
 
-        # Sort by relevance and return top_k
-        matched.sort(key=lambda x: x['similarity'], reverse=True)
-        return matched[:top_k]
-    
+        scored_docs.sort(key=lambda x: x["similarity"], reverse=True)
+        return scored_docs[:top_k]
+
+    # ----------------------------------------------------------
+    # GET ALL DOCS
+    # ----------------------------------------------------------
     def get_all_documents(self):
-        """Get all documents"""
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
-        
         cursor.execute('SELECT id, title, content, category FROM documents ORDER BY created_at DESC')
-        results = cursor.fetchall()
+        rows = cursor.fetchall()
         conn.close()
-        
+
         return [
             {'id': r[0], 'title': r[1], 'content': r[2], 'category': r[3]}
-            for r in results
+            for r in rows
         ]
-    
+
+    # ----------------------------------------------------------
+    # DELETE DOC
+    # ----------------------------------------------------------
     def delete_document(self, doc_id):
-        """Delete a document"""
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
-        
         cursor.execute('DELETE FROM documents WHERE doc_id = ?', (doc_id,))
         conn.commit()
         conn.close()
-        
         return True
-    
+
+    # ----------------------------------------------------------
+    # FORMAT FOR LLM CONTEXT
+    # ----------------------------------------------------------
     def format_documents_for_context(self, documents):
-        """Format retrieved documents for LLM context"""
         if not documents:
             return ""
-        
-        context = "📚 **Retrieved Information:**\n\n"
+
+        text = "📘 **Knowledge Base Matches:**\n\n"
         for doc in documents:
-            context += f"**{doc['title']}** (Category: {doc['category']})\n"
-            context += f"{doc['content'][:500]}...\n\n"
-        
-        return context
+            text += f"### {doc['title']}\n"
+            text += f"Category: {doc['category']}\n\n"
+            text += doc['content'] + "\n\n"
+
+        return text
 
 
-# Initialize RAG service
 rag_service = RAGService()
